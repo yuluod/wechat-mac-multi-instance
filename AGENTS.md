@@ -27,3 +27,7 @@ The native module scans real WeChat installations. Do not trigger install, updat
 ## Structure
 
 `App.tsx` is the Native Shell TSX interface. `ext/wechat-multi-native` contains all privileged/system-specific behavior in Rust. Keep platform logic out of TSX and keep the legacy `wechat-multi.sh` behavior as the macOS reference implementation.
+
+## CI
+
+`.github/workflows/package.yml` builds and tests the app on macOS, Windows and Linux, then uploads installable artifacts. Pushing a `v*` tag also creates a GitHub Release. After editing the workflow, validate it with actionlint (for example `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -oneline .github/workflows/package.yml`) and check embedded bash blocks with `bash -n`.
