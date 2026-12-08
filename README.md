@@ -72,6 +72,18 @@ nsh package --target linux
 
 跨平台包通常需要在对应操作系统上构建。
 
+## CI/CD 与发布
+
+GitHub Actions 工作流 `.github/workflows/package.yml` 会在 macOS、Windows 和 Linux 原生 runner 上分别执行 `nsh check`、`nsh test` 并构建安装包：
+
+- macOS：Universal `.app`，压缩为 `WeChat-Multi-<版本>-macos-universal.zip`
+- Windows：便携 zip 与 Inno Setup 安装程序 `*-setup.exe`
+- Linux：`.tar.gz`、`.deb` 和 `.rpm`
+
+推送到 `main`、提交 Pull Request 或手动触发时会生成 artifact（保留 30 天）。推送 `vX.Y.Z` 形式的 tag 时，三平台包会先完成构建，然后自动创建 GitHub Release 并附上这些安装包；tag 中的版本号会覆盖 `nsh.json` 里的应用版本。
+
+macOS 安装包当前是本地 ad-hoc 签名，未做 Apple 公证；首次打开时需要按 macOS 提示手动允许。
+
 ## 项目结构
 
 ```text
