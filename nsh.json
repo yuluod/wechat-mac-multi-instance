@@ -1,0 +1,18 @@
+{
+  "name": "WeChat Multi",
+  "id": "com.yuluod.wechatmulti",
+  "version": "1.0.0",
+  "build": 1,
+  "nsh": "^0.8.1",
+  "appearance": "system",
+  "window": {
+    "title": "WeChat Multi",
+    "defaultSize": { "width": 920, "height": 680 },
+    "minSize": { "width": 760, "height": 560 },
+    "titleBar": { "style": "hidden", "height": 44 }
+  },
+  "theme": "theme.json",
+  "dependencies": {
+    "wechat-multi-native": { "path": "ext/wechat-multi-native" }
+  }
+}

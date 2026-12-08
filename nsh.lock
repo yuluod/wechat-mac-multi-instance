@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "wechat-multi-native",
+      "version": "0.1.0",
+      "path": "ext/wechat-multi-native",
+      "module": "wechat-multi-native"
+    }
+  ]
+}

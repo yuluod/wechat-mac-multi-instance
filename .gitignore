@@ -14,3 +14,7 @@
 # Logs / temp
 *.log
 *.tmp
+
+# Native Shell
+.nsh/
+target/
