@@ -1,0 +1,20 @@
+[package]
+name = "wechat-multi-native"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+nsh-core = "0.8.1"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.52"
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading"
+] }
