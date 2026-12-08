@@ -1,302 +1,102 @@
-# WeChat Mac Multi-Instance
+# WeChat Multi
 
-![Platform](https://img.shields.io/badge/platform-macOS-blue?logo=apple)
-![Shell](https://img.shields.io/badge/shell-bash-4EAA25?logo=gnubash&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-green)
+基于 [Native Shell](https://nsh.dev/) 的跨平台微信多实例桌面客户端，支持 macOS、Windows 和 Linux。
 
-Run a second instance of WeChat on macOS with an independent Bundle ID.
+仓库中的 `wechat-multi.sh` 是早期仅面向 macOS 的命令行版本，仍保留给需要脚本的用户；新的跨平台客户端由 `App.tsx` 与 `ext/wechat-multi-native` 中的 Rust 原生模块实现。
 
-This project creates:
+## 平台方式
 
-```text
-/Applications/WeChat.app
-/Applications/WeChat2.app
-```
+| 平台 | 实现方式 | 数据隔离 | 安装/更新副本 |
+| --- | --- | --- | --- |
+| macOS | 复制 `WeChat.app` 为 `WeChat2.app`，修改 Bundle ID 并 ad-hoc 重签名 | 是，独立 Bundle 容器 | 支持创建、更新、回滚、卸载 |
+| Windows | 持有内存互斥体占位，绕过客户端单实例限制，不修改微信文件 | 否，共用微信配置 | 不需要，直接启动实例 |
+| Linux | 为第二实例设置独立 `HOME` 与 XDG 目录，并创建桌面快捷方式 | 是，独立配置目录 | 不需要复制微信本体 |
 
-The second application uses:
+## 功能
 
-```text
-com.tencent.xinWeChat2
-```
+- 自动检测当前平台与微信安装状态
+- 显示官方微信、第二实例、备份和进程状态
+- 创建、启动、更新、回滚、卸载第二实例（能力按平台自动调整）
+- 高风险操作前二次确认
+- 操作失败自动清理或回滚（macOS）
+- Linux 自动创建 `WeChat2` 桌面入口
+- 不复制、迁移或删除聊天数据
 
-instead of the official:
+## 重要说明
 
-```text
-com.tencent.xinWeChat
-```
+这是非官方工具，不受腾讯或微信支持。
 
-This allows macOS to treat `WeChat2.app` as a separate application.
+- macOS 修改后的 `WeChat2.app` 不再由腾讯签名，而是本地 ad-hoc 签名。
+- macOS 客户端不使用 `sudo`；当前用户需要对 `/Applications` 有写权限（管理员用户通常满足）。
+- Windows 的互斥体方式只在客户端运行期间生效，但不会修改微信二进制或配置。
+- Linux 的独立 `HOME` 会让第二实例的登录状态和设置与主实例分离。
+- 微信或操作系统更新可能导致上述机制失效。
+- 卸载操作默认保留聊天数据；请勿在未备份的情况下手工删除数据目录。
 
-## Features
+## 开发环境
 
-- Create a second WeChat application
-- Update WeChat2 after the official WeChat is updated
-- Preserve the existing WeChat2 Bundle ID
-- Ad-hoc re-sign the modified application
-- Check WeChat and WeChat2 versions
-- Verify the modified application signature
-- Check free disk space before copying
-- Keep the previous WeChat2 version as a backup
-- Roll back to the previous version
-- Uninstall WeChat2 and its backup
-- Does not copy, modify, migrate, or delete WeChat chat data
+需要：
 
-## Requirements
+- Native Shell CLI 0.8.1 或兼容版本
+- Rust 工具链
+- macOS 14+、Windows 10 1809+ 或带有桌面环境的 Linux
 
-- macOS
-- WeChat for Mac installed at:
-
-```text
-/Applications/WeChat.app
-```
-
-- Administrator access (`sudo`)
-
-The script uses standard macOS utilities including:
-
-```text
-PlistBuddy
-ditto
-xattr
-codesign
-osascript
-pkill
-```
-
-No third-party dependencies are required.
-
-## Installation
-
-The whole tool is a single script. Cloning the repository is not required.
-
-### Option 1: Download the script only (recommended)
+安装 Native Shell：
 
 ```bash
-curl -fsSL -o wechat-multi.sh \
-    https://raw.githubusercontent.com/yuluod/wechat-mac-multi-instance/main/wechat-multi.sh
+curl -fsSL https://nsh.dev/install.sh | sh
+```
+
+Windows PowerShell：
+
+```powershell
+irm https://nsh.dev/install.ps1 | iex
+```
+
+## 运行与验证
+
+```bash
+nsh check    # Rust 与 TypeScript 类型检查
+nsh build    # 构建 TSX bundle
+nsh test     # 无头界面测试
+nsh run      # 在当前桌面系统运行
+```
+
+打包：
+
+```bash
+nsh package --target macos
+nsh package --target windows
+nsh package --target linux
+```
+
+跨平台包通常需要在对应操作系统上构建。
+
+## 项目结构
+
+```text
+App.tsx                         # 客户端入口与界面
+src/store.ts                    # TSX 状态桥接与操作调用
+src/ui/                         # 应用自己的基础 UI 组件
+ext/wechat-multi-native/        # Rust 原生模块
+  src/lib.rs                    # Native Shell module 导出
+  src/platform/macos.rs         # macOS Bundle 克隆与签名
+  src/platform/windows.rs       # Windows 互斥体与进程管理
+  src/platform/linux.rs         # Linux 独立 HOME 实例
+wechat-multi.sh                 # 旧版 macOS 命令行脚本
+```
+
+## 旧版脚本
+
+macOS 用户仍可继续使用：
+
+```bash
 chmod +x wechat-multi.sh
-```
-
-### Option 2: Clone the repository
-
-```bash
-git clone https://github.com/yuluod/wechat-mac-multi-instance.git
-cd wechat-mac-multi-instance
-chmod +x wechat-multi.sh
-```
-
-Create the second WeChat instance:
-
-```bash
 ./wechat-multi.sh install
-```
-
-Run the script as your normal user, **not** with `sudo`. It asks for the administrator password itself when needed; running it as root would launch WeChat2 as root.
-
-Before making any changes, the script shows a summary of what will happen and asks for confirmation:
-
-```text
-! Please review before continuing:
-
-  - This is an unofficial workaround, not endorsed by Tencent.
-  - The modified app is ad-hoc signed, not signed by Tencent.
-  - A future WeChat or macOS update may break this method.
-  - WeChat and WeChat2 will be closed.
-  - WeChat2.app will be created in /Applications.
-  - Chat data under ~/Library/Containers is NOT touched.
-
-Continue? [y/N]
-```
-
-The same confirmation applies to `update` and `rollback`. To skip it (e.g. in automation), pass `-y` / `--yes`:
-
-```bash
-./wechat-multi.sh install --yes
-```
-
-The script will create:
-
-```text
-/Applications/WeChat2.app
-```
-
-with the Bundle ID:
-
-```text
-com.tencent.xinWeChat2
-```
-
-After installation, WeChat2 will be opened automatically.
-
-Log in to your second WeChat account normally.
-
-## Updating WeChat2
-
-When WeChat releases a new version, update the official `WeChat.app` first.
-
-Auto-update is not supported. WeChat2 does not upgrade automatically when the official WeChat is updated — run the command below manually after confirming the official WeChat works correctly:
-
-```bash
 ./wechat-multi.sh update
-```
-
-The script will:
-
-1. Check the current WeChat and WeChat2 versions.
-2. Close WeChat.
-3. Rename the existing `WeChat2.app` to `WeChat2.old.app`.
-4. Copy the latest official `WeChat.app`.
-5. Change its Bundle ID to `com.tencent.xinWeChat2`.
-6. Re-sign the modified application.
-7. Verify the signature.
-8. Start the updated WeChat2.
-
-The old application is retained at:
-
-```text
-/Applications/WeChat2.old.app
-```
-
-After confirming that the updated WeChat2 works correctly, it can be removed:
-
-```bash
-sudo rm -rf /Applications/WeChat2.old.app
-```
-
-## Check Status
-
-Run:
-
-```bash
 ./wechat-multi.sh status
-```
-
-Example:
-
-```text
-----------------------------------------
-WeChat
-  Version:   4.x.x
-  Bundle ID: com.tencent.xinWeChat
-
-WeChat2
-  Version:   4.x.x
-  Bundle ID: com.tencent.xinWeChat2
-
-Backup
-  None
-----------------------------------------
-```
-
-## Rollback
-
-If an updated WeChat2 does not work correctly and `WeChat2.old.app` is still available:
-
-```bash
 ./wechat-multi.sh rollback
-```
-
-The current WeChat2 application will be removed and the previous application restored.
-
-## Chat Data
-
-### Data Isolation
-
-Because WeChat2 uses a different Bundle ID, macOS gives it a completely separate sandbox container. The two instances never share accounts, sessions, or chat history:
-
-```text
-~/Library/Containers/com.tencent.xinWeChat/    # WeChat  data
-~/Library/Containers/com.tencent.xinWeChat2/   # WeChat2 data
-```
-
-WeChat 4.x may also store chat files under a user-selected or default data directory, typically:
-
-```text
-~/Documents/xwechat_files/
-```
-
-Each logged-in account gets its own subdirectory there, so the two instances do not conflict.
-
-### Login State Across Updates
-
-The `update` and `rollback` commands only replace the application bundle. The Bundle ID stays `com.tencent.xinWeChat2`, so the container path does not change and WeChat2 keeps its login state and chat history after an update.
-
-### What This Script Never Touches
-
-This script intentionally does **not** copy, delete, or modify anything under:
-
-```text
-~/Library/Containers/
-~/Documents/xwechat_files/
-```
-
-### Backup Recommendations
-
-Before major WeChat or macOS upgrades, back up:
-
-```text
-~/Library/Containers/com.tencent.xinWeChat2/
-```
-
-and the corresponding account directories under `xwechat_files`. WeChat's built-in chat history backup/migration is also an option.
-
-## How It Works
-
-The official application uses the Bundle ID:
-
-```text
-com.tencent.xinWeChat
-```
-
-The script copies the application and changes the second copy to:
-
-```text
-com.tencent.xinWeChat2
-```
-
-Changing `Info.plist` invalidates the original application signature, so the modified application is re-signed locally using:
-
-```bash
-codesign --force --deep --sign -
-```
-
-The modified application is not signed by Tencent.
-
-## Important Notes
-
-This is an unofficial workaround and is not supported or endorsed by Tencent or WeChat.
-
-A future WeChat or macOS update may change application sandboxing, code-signing requirements, data storage, login behavior, or other mechanisms used by this method.
-
-Always keep important chat data backed up.
-
-## Uninstall
-
-Remove the second application and its backup:
-
-```bash
 ./wechat-multi.sh uninstall
 ```
 
-This deletes:
-
-```text
-/Applications/WeChat2.app
-/Applications/WeChat2.old.app
-```
-
-Only WeChat2 is closed; the official WeChat keeps running.
-
-This project does not automatically delete WeChat data from `~/Library/Containers`.
-
-If you also want to remove the WeChat2 data (this permanently deletes its login state and chat history), the container is located at:
-
-```text
-~/Library/Containers/com.tencent.xinWeChat2/
-```
-
-Back up the relevant data first rather than deleting it blindly. Data of the official WeChat under `com.tencent.xinWeChat` is not affected.
-
-## License
-
-MIT
+脚本版本只支持 macOS；新功能会优先进入 Native Shell 客户端。
