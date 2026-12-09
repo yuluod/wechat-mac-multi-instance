@@ -1,5 +1,5 @@
 import { appInfo, mount, openUrl, resource, signal, Scroll, Text, View, type JSX } from "nsh";
-import { AlertDialog, Progress, Switch, TitleBar } from "nsh/base";
+import { AlertDialog, createNavStack, NavPage, NavStack, Progress, Switch, TitleBar } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { Badge } from "./src/ui/Badge";
 import { Button } from "./src/ui/Button";
@@ -21,7 +21,6 @@ import { downloadPages } from "./src/version";
 const statusAccessor = resource(async () => await WeChat.status(), { initialValue: () => initialStatus });
 const status = () => statusAccessor()();
 const confirming = signal(false);
-const settingsOpen = signal(false);
 
 function valueOrDash(value: string) {
   return value || "—";
@@ -109,6 +108,7 @@ function AppearanceButton(props: { value: Appearance; label: string }) {
 
 function ClientUpdateRow() {
   const info = () => appUpdateInfo();
+  const development = appInfo().development;
   const detail = () => {
     if (!settings().autoCheckUpdate) return "自动检查已关闭";
     if (info().checking) return "检查中…";
@@ -121,7 +121,9 @@ function ClientUpdateRow() {
     <View class="flex-row items-center justify-between gap-3">
       <View class="gap-0.5">
         <Text class="text-sm font-medium text-card-foreground">客户端版本</Text>
-        <Text class="text-xs text-muted-foreground">{`当前版本 ${currentClientVersion() || "未知"} · ${detail()}`}</Text>
+        <Text class="text-xs text-muted-foreground">
+          {`当前版本 ${currentClientVersion() || "未知"}${development ? " · 开发版" : ""} · ${detail()}`}
+        </Text>
       </View>
       <If when={info().updateAvailable && !!info().url}>
         <Button label="前往下载" size="sm" variant="secondary" onPress={() => void openUrl(info().url)} />
@@ -130,46 +132,55 @@ function ClientUpdateRow() {
   );
 }
 
-function SettingsCard() {
-  const info = appInfo();
+function SettingsPage(props: { onBack: () => void }) {
   return (
-    <Card class="gap-4">
-      <View class="flex-row items-center justify-between">
-        <Text class="text-lg font-semibold text-card-foreground">设置</Text>
-        <Text class="text-xs text-muted-foreground">
-          {`${info.name ?? "WeChat Multi"} ${info.version ?? ""}${info.development ? " · 开发版" : ""}`}
-        </Text>
-      </View>
-      <View class="gap-2">
-        <Text class="text-sm font-medium text-card-foreground">外观</Text>
-        <View class="flex-row gap-2">
-          <AppearanceButton value="system" label="跟随系统" />
-          <AppearanceButton value="light" label="浅色" />
-          <AppearanceButton value="dark" label="深色" />
+    <NavPage
+      class="flex-1"
+      header={
+        <TitleBar class="h-11 border-b border-border bg-background">
+          <View class="flex-1 flex-row items-center px-4">
+            <Button label="返回" size="sm" variant="ghost" onPress={props.onBack} />
+          </View>
+        </TitleBar>
+      }
+    >
+      <Scroll class="flex-1 bg-background" smoothWheel contentClass="p-6">
+        <View class="mx-auto w-full max-w-2xl gap-5">
+          <Text class="text-3xl font-bold text-foreground">设置</Text>
+          <Card class="gap-3">
+            <Text class="text-lg font-semibold text-card-foreground">外观</Text>
+            <View class="flex-row flex-wrap gap-2">
+              <AppearanceButton value="system" label="跟随系统" />
+              <AppearanceButton value="light" label="浅色" />
+              <AppearanceButton value="dark" label="深色" />
+            </View>
+          </Card>
+          <Card class="gap-3">
+            <View class="flex-row items-center justify-between gap-3">
+              <Text class="text-lg font-semibold text-card-foreground">更新</Text>
+              <Button label="立即检查" size="sm" variant="secondary" onPress={() => void refresh()} disabled={status().busy} />
+            </View>
+            <ClientUpdateRow />
+            <View class="flex-row items-center justify-between gap-3 border-t border-border pt-3">
+              <View class="flex-1 gap-0.5">
+                <Text class="text-sm font-medium text-card-foreground">自动检查更新</Text>
+                <Text class="text-xs text-muted-foreground">启动和刷新时检测微信官网与客户端新版本；关闭后不再访问网络。</Text>
+              </View>
+              <Switch
+                checked={settings().autoCheckUpdate}
+                accessibilityLabel="自动检查更新"
+                trackClass="h-6 w-11 shrink-0 rounded-full bg-muted transition-colors checked:bg-primary"
+                thumbClass="m-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform checked:translate-x-5"
+                onChange={(event) => {
+                  updateSettings({ autoCheckUpdate: event.checked });
+                  if (event.checked) void refresh();
+                }}
+              />
+            </View>
+          </Card>
         </View>
-      </View>
-      <View class="flex-row items-center justify-between gap-3 border-t border-border pt-3">
-        <Text class="text-sm font-medium text-card-foreground">更新</Text>
-        <Button label="立即检查" size="sm" variant="secondary" onPress={() => void refresh()} disabled={status().busy} />
-      </View>
-      <ClientUpdateRow />
-      <View class="flex-row items-center justify-between gap-3 border-t border-border pt-3">
-        <View class="gap-0.5">
-          <Text class="text-sm font-medium text-card-foreground">自动检查更新</Text>
-          <Text class="text-xs text-muted-foreground">启动和刷新时检测微信官网与客户端新版本；关闭后不再访问网络。</Text>
-        </View>
-        <Switch
-          checked={settings().autoCheckUpdate}
-          accessibilityLabel="自动检查官网更新"
-          trackClass="h-6 w-11 shrink-0 rounded-full bg-muted transition-colors checked:bg-primary"
-          thumbClass="m-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform checked:translate-x-5"
-          onChange={(event) => {
-            updateSettings({ autoCheckUpdate: event.checked });
-            if (event.checked) void refresh();
-          }}
-        />
-      </View>
-    </Card>
+      </Scroll>
+    </NavPage>
   );
 }
 
@@ -351,24 +362,23 @@ function LogPanel() {
   );
 }
 
-function App() {
+function ManagerPage(props: { onOpenSettings: () => void }) {
   return (
-    <View class="flex-1 bg-background">
-      <TitleBar class="h-11 border-b border-border bg-background">
-        <View class="flex-1 flex-row items-center justify-between px-4">
-          <Text class="text-sm font-semibold text-foreground">WeChat Multi</Text>
-          <View class="flex-row items-center gap-1.5">
-            <Button
-              label="设置"
-              size="sm"
-              variant="ghost"
-              onPress={() => settingsOpen.set(!settingsOpen())}
-            />
-            <Button label="刷新" size="sm" variant="ghost" onPress={() => void refresh()} disabled={status().busy} />
+    <NavPage
+      class="flex-1"
+      header={
+        <TitleBar class="h-11 border-b border-border bg-background">
+          <View class="flex-1 flex-row items-center justify-between px-4">
+            <Text class="text-sm font-semibold text-foreground">WeChat Multi</Text>
+            <View class="flex-row items-center gap-1.5">
+              <Button label="设置" size="sm" variant="ghost" onPress={props.onOpenSettings} />
+              <Button label="刷新" size="sm" variant="ghost" onPress={() => void refresh()} disabled={status().busy} />
+            </View>
           </View>
-        </View>
-      </TitleBar>
-      <Scroll class="flex-1" smoothWheel contentClass="p-6">
+        </TitleBar>
+      }
+    >
+      <Scroll class="flex-1 bg-background" smoothWheel contentClass="p-6">
         <View class="mx-auto w-full max-w-4xl gap-5">
           <View class="gap-3">
             <View class="flex-row flex-wrap items-center gap-2">
@@ -417,10 +427,6 @@ function App() {
 
           <Actions />
 
-          <If when={settingsOpen()}>
-            <SettingsCard />
-          </If>
-
           <Card class="gap-2">
             <Text class="text-lg font-semibold text-card-foreground">平台说明</Text>
             <Text class="text-sm leading-6 text-muted-foreground">
@@ -437,7 +443,18 @@ function App() {
           <LogPanel />
         </View>
       </Scroll>
-    </View>
+    </NavPage>
+  );
+}
+
+function App() {
+  const navigation = createNavStack<"manager" | "settings">(["manager"]);
+  return (
+    <NavStack state={navigation} class="flex-1">
+      {(route) => route === "settings"
+        ? <SettingsPage onBack={() => navigation.pop()} />
+        : <ManagerPage onOpenSettings={() => navigation.push("settings")} />}
+    </NavStack>
   );
 }
 

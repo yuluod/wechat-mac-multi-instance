@@ -9,17 +9,20 @@ const mockNetwork = {
   },
 };
 
-test("renders the desktop manager", async () => {
-  const app = await open("./App.tsx", { width: 920, height: 940, colorScheme: "light", network: mockNetwork });
+test("renders settings in the desktop window", async () => {
+  const app = await open("./App.tsx", { width: 760, height: 560, colorScheme: "light", network: mockNetwork });
   await app.waitFor("微信多实例管理");
-  try {
-    await app.waitFor("官网最新：4.2.1", { timeout: 10000 });
-    await app.press("设置");
-    await app.waitFor("自动检查官网更新");
-  } catch {}
-  try {
-    await app.screenshot(".nsh/screenshots/wechat-multi-light.png");
+  await app.press("设置");
+  await app.waitFor("立即检查");
+  await app.waitUntil(() => app.texts().some((line) => line.includes("发现新版本 1.1.0")));
+  await app.setViewport(760, 560);
+  const screenshot = await app.screenshot(".nsh/screenshots/wechat-multi-settings-light.png").catch((error) => {
+    if (!(error instanceof Error) || !error.message.startsWith("a screenshot needs a real platform")) throw error;
+  });
+  if (screenshot) {
     await app.setColorScheme("dark");
-    await app.screenshot(".nsh/screenshots/wechat-multi-dark.png");
-  } catch {}
+    await app.screenshot(".nsh/screenshots/wechat-multi-settings-dark.png");
+  }
+  await app.press("返回");
+  await app.waitFor("微信多实例管理");
 });
