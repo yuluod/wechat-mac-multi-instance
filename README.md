@@ -1,5 +1,10 @@
 # WeChat Multi
 
+[![Build](https://github.com/yuluod/wechat-mac-multi-instance/actions/workflows/package.yml/badge.svg)](https://github.com/yuluod/wechat-mac-multi-instance/actions/workflows/package.yml)
+[![Release](https://img.shields.io/github/v/release/yuluod/wechat-mac-multi-instance)](https://github.com/yuluod/wechat-mac-multi-instance/releases)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-lightgrey)](#平台差异)
+
 基于 [Native Shell](https://nsh.dev/) 的跨平台微信多实例桌面客户端，支持 macOS、Windows 和 Linux。
 
 仓库中的 `wechat-multi.sh` 是早期仅面向 macOS 的命令行版本，仍保留给需要脚本的用户；新的跨平台客户端由 `App.tsx` 与 `ext/wechat-multi-native` 中的 Rust 原生模块实现。
