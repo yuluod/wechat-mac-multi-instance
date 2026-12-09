@@ -54,7 +54,8 @@ pub(crate) fn collect() -> ClientStatus {
         busy: false,
         busy_label: String::new(),
         message: String::new(),
-        error: if official.installed {
+        error: String::new(),
+        scan_error: if official.installed {
             String::new()
         } else {
             format!("未找到官方微信：{WECHAT}")
@@ -62,7 +63,7 @@ pub(crate) fn collect() -> ClientStatus {
         log: Vec::new(),
     };
     if official.installed && official.bundle_id != MAIN_ID {
-        status.error = format!("官方微信 Bundle ID 异常：{}", official.bundle_id);
+        status.scan_error = format!("官方微信 Bundle ID 异常：{}", official.bundle_id);
     }
     status
 }
@@ -271,9 +272,20 @@ fn update() -> Result<String, String> {
     remove_dir(BACKUP)?;
     fs::rename(WECHAT2, BACKUP).map_err(|error| format!("备份当前 WeChat2 失败：{error}"))?;
     if let Err(error) = copy_and_patch() {
-        let _ = remove_dir(WECHAT2);
-        let _ = fs::rename(BACKUP, WECHAT2);
-        return Err(format!("更新失败，已恢复旧版本：{error}"));
+        let mut detail = format!("更新失败：{error}");
+        if let Err(cleanup) = remove_dir(WECHAT2) {
+            detail.push_str(&format!(
+                "；不完整副本清理失败：{cleanup}，旧版本保留在 WeChat2.old.app，请手动处理"
+            ));
+            return Err(detail);
+        }
+        match fs::rename(BACKUP, WECHAT2) {
+            Ok(()) => detail.push_str("；已恢复旧版本"),
+            Err(restore) => detail.push_str(&format!(
+                "；恢复旧版本失败：{restore}，备份仍在 WeChat2.old.app，请手动移回"
+            )),
+        }
+        return Err(detail);
     }
     let _ = Command::new("open").arg(WECHAT2).spawn();
     Ok("WeChat2 已更新；旧版本保留为 WeChat2.old.app。".into())
@@ -284,8 +296,27 @@ fn rollback() -> Result<String, String> {
         return Err("未找到 WeChat2.old.app 备份。".into());
     }
     quit_all()?;
-    remove_dir(WECHAT2)?;
-    fs::rename(BACKUP, WECHAT2).map_err(|error| format!("恢复备份失败：{error}"))?;
+    const STAGING: &str = "/Applications/WeChat2.rollback-tmp.app";
+    remove_dir(STAGING)?;
+    let has_current = Path::new(WECHAT2).exists();
+    if has_current {
+        fs::rename(WECHAT2, STAGING).map_err(|error| format!("无法暂存当前 WeChat2：{error}"))?;
+    }
+    if let Err(error) = fs::rename(BACKUP, WECHAT2) {
+        let mut detail = format!("恢复备份失败：{error}，备份仍在 WeChat2.old.app");
+        if has_current {
+            match fs::rename(STAGING, WECHAT2) {
+                Ok(()) => detail.push_str("；当前版本已复原"),
+                Err(restore) => detail.push_str(&format!(
+                    "；当前版本复原也失败：{restore}，暂存于 WeChat2.rollback-tmp.app"
+                )),
+            }
+        }
+        return Err(detail);
+    }
+    if has_current {
+        remove_dir(STAGING)?;
+    }
     let _ = Command::new("open").arg(WECHAT2).spawn();
     Ok("已恢复上一版本 WeChat2。".into())
 }

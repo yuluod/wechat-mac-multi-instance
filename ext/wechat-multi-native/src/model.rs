@@ -40,6 +40,8 @@ pub struct ClientStatus {
     pub busy_label: String,
     pub message: String,
     pub error: String,
+    /// Environment problems found by the latest scan, independent of operation feedback.
+    pub scan_error: String,
     /// Newest first, bounded by the Rust module.
     pub log: Vec<String>,
 }
@@ -76,6 +78,7 @@ impl Default for ClientStatus {
             busy_label: "正在检测微信环境".into(),
             message: String::new(),
             error: String::new(),
+            scan_error: String::new(),
             log: Vec::new(),
         }
     }

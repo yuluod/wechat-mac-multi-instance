@@ -61,7 +61,7 @@ function OfficialUpdate() {
   const badge = () => {
     if (!settings().autoCheckUpdate) return null;
     if (info().checking || info().failed || !info().latestVersion) return null;
-    if (!status().officialInstalled) return null;
+    if (!status().officialInstalled || !status().officialVersion) return null;
     return info().updateAvailable
       ? { label: "有新版", tone: "warning" as const }
       : { label: "已是最新", tone: "success" as const };
@@ -264,16 +264,22 @@ function Actions() {
 
 function Notice() {
   const error = () => clientError() || status().error;
+  const scanError = () => status().scanError;
   const message = () => status().message;
   return (
-    <If when={error() || message()}>
+    <If when={error() || scanError() || message()}>
       <View class="gap-3">
         <If when={error()}>
           <View class="rounded-(--radius-card) border border-destructive/30 bg-danger-tint p-3">
             <Text class="text-sm text-destructive">{error()}</Text>
           </View>
         </If>
-        <If when={!error() && message()}>
+        <If when={!error() && scanError()}>
+          <View class="rounded-(--radius-card) border border-destructive/30 bg-danger-tint p-3">
+            <Text class="text-sm text-destructive">{scanError()}</Text>
+          </View>
+        </If>
+        <If when={!error() && !scanError() && message()}>
           <View class="rounded-(--radius-card) border border-success/30 bg-success-tint p-3">
             <Text class="text-sm text-success">{message()}</Text>
           </View>

@@ -69,6 +69,7 @@ export const initialStatus = {
   busyLabel: "正在检测微信环境",
   message: "",
   error: "",
+  scanError: "",
   log: [],
 };
 

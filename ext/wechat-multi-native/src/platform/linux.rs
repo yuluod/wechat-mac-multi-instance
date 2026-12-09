@@ -21,6 +21,7 @@ pub(crate) fn collect() -> ClientStatus {
         0
     };
     let binary_found = binary_exists(&binary);
+    let version = if binary_found { detect_version() } else { String::new() };
 
     ClientStatus {
         platform: "linux".into(),
@@ -31,11 +32,11 @@ pub(crate) fn collect() -> ClientStatus {
         method_detail:
             "为第二实例创建独立 HOME、XDG 配置与桌面快捷方式；微信本体仍由系统包统一更新。".into(),
         official_installed: binary_found,
-        official_version: String::new(),
+        official_version: version.clone(),
         official_path: binary.to_string_lossy().into_owned(),
         official_running,
         secondary_installed: installed,
-        secondary_version: String::new(),
+        secondary_version: if installed { version.clone() } else { String::new() },
         secondary_path: profile.to_string_lossy().into_owned(),
         secondary_running: secondary_count > 0,
         running_count: secondary_count,
@@ -52,7 +53,8 @@ pub(crate) fn collect() -> ClientStatus {
         busy: false,
         busy_label: String::new(),
         message: String::new(),
-        error: if binary_found {
+        error: String::new(),
+        scan_error: if binary_found {
             String::new()
         } else {
             "未找到微信 Linux 版（/usr/bin/wechat 或 /opt/wechat/wechat）。".into()
@@ -102,9 +104,52 @@ fn launcher_file() -> PathBuf {
 }
 
 fn desktop_file() -> PathBuf {
-    home_dir()
-        .map(|home| home.join(".local/share/applications/wechat-multi-wechat2.desktop"))
-        .unwrap_or_default()
+    let applications = if let Some(xdg) = std::env::var_os("XDG_DATA_HOME") {
+        PathBuf::from(xdg).join("applications")
+    } else {
+        match home_dir() {
+            Ok(home) => home.join(".local/share/applications"),
+            Err(_) => return PathBuf::new(),
+        }
+    };
+    applications.join("wechat-multi-wechat2.desktop")
+}
+
+/// Reads the installed package version without launching the binary. Empty
+/// when no package manager knows it; the interface then omits comparisons.
+fn detect_version() -> String {
+    for package in ["wechat", "weixin", "com.tencent.wechat"] {
+        for (program, args) in [
+            ("dpkg-query", ["-W", "-f=${Version}", package].as_slice()),
+            ("rpm", ["-q", "--qf", "%{VERSION}", package].as_slice()),
+        ] {
+            let Ok(output) = Command::new(program).args(args).output() else {
+                continue;
+            };
+            if output.status.success() {
+                let version = extract_version(&String::from_utf8_lossy(&output.stdout));
+                if !version.is_empty() {
+                    return version;
+                }
+            }
+        }
+    }
+    String::new()
+}
+
+fn extract_version(text: &str) -> String {
+    for token in text.split(|c: char| !c.is_ascii_digit() && c != '.') {
+        let trimmed = token.trim_matches('.');
+        let segments: Vec<&str> = trimmed.split('.').collect();
+        if segments.len() >= 2
+            && segments
+                .iter()
+                .all(|segment| !segment.is_empty() && segment.bytes().all(|b| b.is_ascii_digit()))
+        {
+            return trimmed.to_owned();
+        }
+    }
+    String::new()
 }
 
 fn detect_binary() -> Result<PathBuf, String> {
