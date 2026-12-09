@@ -118,9 +118,9 @@ function ClientUpdateRow() {
     return info().updateAvailable ? `发现新版本 ${info().latestVersion}` : `已是最新（${info().latestVersion}）`;
   };
   return (
-    <View class="flex-row items-center justify-between gap-3 border-t border-border pt-3">
+    <View class="flex-row items-center justify-between gap-3">
       <View class="gap-0.5">
-        <Text class="text-sm font-medium text-card-foreground">客户端更新</Text>
+        <Text class="text-sm font-medium text-card-foreground">客户端版本</Text>
         <Text class="text-xs text-muted-foreground">{`当前版本 ${currentClientVersion() || "未知"} · ${detail()}`}</Text>
       </View>
       <If when={info().updateAvailable && !!info().url}>
@@ -147,6 +147,10 @@ function SettingsCard() {
           <AppearanceButton value="light" label="浅色" />
           <AppearanceButton value="dark" label="深色" />
         </View>
+      </View>
+      <View class="flex-row items-center justify-between gap-3 border-t border-border pt-3">
+        <Text class="text-sm font-medium text-card-foreground">更新</Text>
+        <Button label="立即检查" size="sm" variant="secondary" onPress={() => void refresh()} disabled={status().busy} />
       </View>
       <ClientUpdateRow />
       <View class="flex-row items-center justify-between gap-3 border-t border-border pt-3">
