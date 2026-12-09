@@ -1,12 +1,12 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1FDC7B"/>
-      <stop offset="0.55" stop-color="#0AC964"/>
-      <stop offset="1" stop-color="#06A853"/>
+      <stop offset="0" stop-color="#5B6CFF"/>
+      <stop offset="0.55" stop-color="#6047E8"/>
+      <stop offset="1" stop-color="#7B2FD6"/>
     </linearGradient>
     <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.13"/>
       <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
   </defs>
@@ -14,18 +14,18 @@
   <rect x="0" y="0" width="1024" height="1024" rx="228" fill="url(#bg)"/>
   <rect x="0" y="0" width="1024" height="1024" rx="228" fill="url(#sheen)"/>
 
-  <!-- back bubble: same shape, offset up-left -->
-  <g opacity="0.45" fill="#FFFFFF">
-    <ellipse cx="398" cy="398" rx="200" ry="160"/>
-    <path d="M 292 520 Q 276 585 226 624 Q 288 610 326 558 Z"/>
-  </g>
+  <!-- back window -->
+  <rect x="252" y="252" width="400" height="322" rx="60" fill="#FFFFFF" opacity="0.48"/>
 
-  <!-- front bubble -->
-  <g fill="#FFFFFF">
-    <ellipse cx="592" cy="572" rx="236" ry="190"/>
-    <path d="M 482 718 Q 462 792 404 836 Q 478 820 520 758 Z"/>
-  </g>
+  <!-- front window -->
+  <rect x="386" y="416" width="420" height="344" rx="60" fill="#FFFFFF"/>
 
-  <circle cx="516" cy="538" r="33" fill="#07B558"/>
-  <circle cx="668" cy="538" r="33" fill="#07B558"/>
+  <!-- traffic-light dots -->
+  <circle cx="446" cy="482" r="17" fill="#6047E8"/>
+  <circle cx="498" cy="482" r="17" fill="#6047E8" opacity="0.55"/>
+  <circle cx="550" cy="482" r="17" fill="#6047E8" opacity="0.3"/>
+
+  <!-- content lines -->
+  <rect x="446" y="548" width="236" height="26" rx="13" fill="#6047E8" opacity="0.38"/>
+  <rect x="446" y="606" width="172" height="26" rx="13" fill="#6047E8" opacity="0.22"/>
 </svg>
