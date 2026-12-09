@@ -90,6 +90,7 @@ macOS 安装包当前是本地 ad-hoc 签名，未做 Apple 公证；首次打�
 
 ```text
 App.tsx                         # 客户端入口与界面
+icon.png                        # 应用图标（assets/icon.svg 为矢量源文件）
 src/store.ts                    # TSX 状态桥接与操作调用
 src/ui/                         # 应用自己的基础 UI 组件
 ext/wechat-multi-native/        # Rust 原生模块
