@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { compareVersions, isNewerVersion, parseLatestVersion } from "./version";
+import { compareVersions, isNewerVersion, parseLatestVersion, parseRelease } from "./version";
 
 test("parses the macOS download page", () => {
   const html = '<a href="https://dldir1v6.qq.com/weixin/Universal/Mac/WeChatMac_4.2.1.dmg" rel="noopener">下载</a>';
@@ -36,4 +36,16 @@ test("detects newer official versions", () => {
   expect(isNewerVersion("4.2.1", "4.2.1")).toBe(false);
   expect(isNewerVersion("4.2.1", "")).toBe(false);
   expect(isNewerVersion("", "4.2.0")).toBe(false);
+});
+
+test("parses a GitHub latest-release payload", () => {
+  const release = parseRelease('{"tag_name":"v1.2.0","html_url":"https://github.com/yuluod/wechat-mac-multi-instance/releases/tag/v1.2.0"}');
+  expect(release.version).toBe("1.2.0");
+  expect(release.url).toContain("/releases/tag/v1.2.0");
+});
+
+test("rejects unusable release payloads", () => {
+  expect(parseRelease("not json").version).toBe("");
+  expect(parseRelease('{"tag_name":"beta","html_url":"https://x"}').version).toBe("");
+  expect(parseRelease('{"html_url":"https://x"}').version).toBe("");
 });

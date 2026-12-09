@@ -18,7 +18,7 @@
   },
   "capabilities": {
     "network": {
-      "hosts": ["mac.weixin.qq.com", "pc.weixin.qq.com", "linux.weixin.qq.com"]
+      "hosts": ["mac.weixin.qq.com", "pc.weixin.qq.com", "linux.weixin.qq.com", "api.github.com"]
     },
     "openUrl": { "schemes": ["https"] },
     "windows": true,

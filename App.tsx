@@ -6,7 +6,16 @@ import { Button } from "./src/ui/Button";
 import { Card } from "./src/ui/Card";
 import { WeChat } from "wechat-multi-native";
 import { settings, updateSettings, type Appearance } from "./src/settings";
-import { clientError, initialStatus, performNative, refresh, updateInfo, type Action } from "./src/store";
+import {
+  appUpdateInfo,
+  clientError,
+  currentClientVersion,
+  initialStatus,
+  performNative,
+  refresh,
+  updateInfo,
+  type Action,
+} from "./src/store";
 import { downloadPages } from "./src/version";
 
 const statusAccessor = resource(async () => await WeChat.status(), { initialValue: () => initialStatus });
@@ -98,6 +107,29 @@ function AppearanceButton(props: { value: Appearance; label: string }) {
   );
 }
 
+function ClientUpdateRow() {
+  const info = () => appUpdateInfo();
+  const detail = () => {
+    if (!settings().autoCheckUpdate) return "自动检查已关闭";
+    if (info().checking) return "检查中…";
+    if (info().failed) return "检查失败";
+    if (!info().published) return "暂未发布版本";
+    if (!info().latestVersion) return "未知";
+    return info().updateAvailable ? `发现新版本 ${info().latestVersion}` : `已是最新（${info().latestVersion}）`;
+  };
+  return (
+    <View class="flex-row items-center justify-between gap-3 border-t border-border pt-3">
+      <View class="gap-0.5">
+        <Text class="text-sm font-medium text-card-foreground">客户端更新</Text>
+        <Text class="text-xs text-muted-foreground">{`当前版本 ${currentClientVersion() || "未知"} · ${detail()}`}</Text>
+      </View>
+      <If when={info().updateAvailable && !!info().url}>
+        <Button label="前往下载" size="sm" variant="secondary" onPress={() => void openUrl(info().url)} />
+      </If>
+    </View>
+  );
+}
+
 function SettingsCard() {
   const info = appInfo();
   return (
@@ -116,10 +148,11 @@ function SettingsCard() {
           <AppearanceButton value="dark" label="深色" />
         </View>
       </View>
+      <ClientUpdateRow />
       <View class="flex-row items-center justify-between gap-3 border-t border-border pt-3">
         <View class="gap-0.5">
-          <Text class="text-sm font-medium text-card-foreground">自动检查官网更新</Text>
-          <Text class="text-xs text-muted-foreground">启动和刷新时检测微信官方最新版本；关闭后不再访问网络。</Text>
+          <Text class="text-sm font-medium text-card-foreground">自动检查更新</Text>
+          <Text class="text-xs text-muted-foreground">启动和刷新时检测微信官网与客户端新版本；关闭后不再访问网络。</Text>
         </View>
         <Switch
           checked={settings().autoCheckUpdate}
@@ -266,9 +299,16 @@ function Notice() {
   const error = () => clientError() || status().error;
   const scanError = () => status().scanError;
   const message = () => status().message;
+  const upgrade = () => appUpdateInfo();
   return (
-    <If when={error() || scanError() || message()}>
+    <If when={error() || scanError() || message() || upgrade().updateAvailable}>
       <View class="gap-3">
+        <If when={upgrade().updateAvailable}>
+          <View class="flex-row items-center justify-between gap-3 rounded-(--radius-card) border border-primary/30 bg-accent p-3">
+            <Text class="text-sm text-foreground">{`客户端新版本 ${upgrade().latestVersion} 已发布`}</Text>
+            <Button label="前往下载" size="sm" variant="secondary" onPress={() => void openUrl(upgrade().url)} />
+          </View>
+        </If>
         <If when={error()}>
           <View class="rounded-(--radius-card) border border-destructive/30 bg-danger-tint p-3">
             <Text class="text-sm text-destructive">{error()}</Text>
