@@ -1,7 +1,7 @@
-import { signal } from "nsh";
+import { appInfo, signal } from "nsh";
 import { WeChat } from "wechat-multi-native";
 import { settings } from "./settings";
-import { downloadPages, fetchLatestVersion, isNewerVersion } from "./version";
+import { downloadPages, fetchLatestRelease, fetchLatestVersion, isNewerVersion } from "./version";
 
 export type Action = "install" | "update" | "rollback" | "uninstall" | "launch" | "quit";
 
@@ -39,6 +39,10 @@ export async function checkUpdate(platform: string, currentVersion: string) {
 }
 
 
+export function currentClientVersion() {
+  return appInfo().version ?? "";
+}
+
 export const initialStatus = {
   platform: "",
   platformLabel: "检测中",
@@ -73,6 +77,41 @@ export const initialStatus = {
   log: [],
 };
 
+export interface AppUpdateInfo {
+  checking: boolean;
+  latestVersion: string;
+  updateAvailable: boolean;
+  failed: boolean;
+  url: string;
+  published: boolean;
+}
+
+export const appUpdateInfo = signal<AppUpdateInfo>({
+  checking: true,
+  latestVersion: "",
+  updateAvailable: false,
+  failed: false,
+  url: "",
+  published: true,
+});
+
+export async function checkAppUpdate(currentVersion: string) {
+  appUpdateInfo.set({ checking: true, latestVersion: "", updateAvailable: false, failed: false, url: "", published: true });
+  const release = await fetchLatestRelease();
+  if (release === null) {
+    appUpdateInfo.set({ checking: false, latestVersion: "", updateAvailable: false, failed: true, url: "", published: true });
+    return;
+  }
+  appUpdateInfo.set({
+    checking: false,
+    latestVersion: release.version,
+    updateAvailable: isNewerVersion(release.version, currentVersion),
+    failed: false,
+    url: release.url,
+    published: !!release.version,
+  });
+}
+
 export const clientError = signal("");
 
 export async function refresh() {
@@ -81,8 +120,10 @@ export async function refresh() {
     clientError.set("");
     if (settings().autoCheckUpdate) {
       void checkUpdate(scanned.platform, scanned.officialVersion);
+      void checkAppUpdate(currentClientVersion());
     } else {
       updateInfo.set({ checking: false, latestVersion: "", updateAvailable: false, failed: false });
+      appUpdateInfo.set({ checking: false, latestVersion: "", updateAvailable: false, failed: false, url: "", published: true });
     }
   } catch (error) {
     clientError.set(String(error));
