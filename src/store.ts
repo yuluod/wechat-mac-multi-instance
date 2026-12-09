@@ -1,5 +1,6 @@
 import { signal } from "nsh";
 import { WeChat } from "wechat-multi-native";
+import { settings } from "./settings";
 import { downloadPages, fetchLatestVersion, isNewerVersion } from "./version";
 
 export type Action = "install" | "update" | "rollback" | "uninstall" | "launch" | "quit";
@@ -77,7 +78,11 @@ export async function refresh() {
   try {
     const scanned = await WeChat.refresh();
     clientError.set("");
-    void checkUpdate(scanned.platform, scanned.officialVersion);
+    if (settings().autoCheckUpdate) {
+      void checkUpdate(scanned.platform, scanned.officialVersion);
+    } else {
+      updateInfo.set({ checking: false, latestVersion: "", updateAvailable: false, failed: false });
+    }
   } catch (error) {
     clientError.set(String(error));
   }

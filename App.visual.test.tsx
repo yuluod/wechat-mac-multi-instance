@@ -7,10 +7,12 @@ const mockNetwork = {
 };
 
 test("renders the desktop manager", async () => {
-  const app = await open("./App.tsx", { width: 920, height: 680, colorScheme: "light", network: mockNetwork });
+  const app = await open("./App.tsx", { width: 920, height: 940, colorScheme: "light", network: mockNetwork });
   await app.waitFor("微信多实例管理");
   try {
     await app.waitFor("官网最新：4.2.1", { timeout: 10000 });
+    await app.press("设置");
+    await app.waitFor("自动检查官网更新");
   } catch {}
   try {
     await app.screenshot(".nsh/screenshots/wechat-multi-light.png");
