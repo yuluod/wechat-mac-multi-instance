@@ -1,11 +1,12 @@
-import { mount, resource, signal, Scroll, Text, View } from "nsh";
+import { mount, openUrl, resource, signal, Scroll, Text, View, type JSX } from "nsh";
 import { AlertDialog, Progress, TitleBar } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { Badge } from "./src/ui/Badge";
 import { Button } from "./src/ui/Button";
 import { Card } from "./src/ui/Card";
 import { WeChat } from "wechat-multi-native";
-import { clientError, initialStatus, performNative, refresh, type Action } from "./src/store";
+import { clientError, initialStatus, performNative, refresh, updateInfo, type Action } from "./src/store";
+import { downloadPages } from "./src/version";
 
 const statusAccessor = resource(async () => await WeChat.status(), { initialValue: () => initialStatus });
 const status = () => statusAccessor()();
@@ -28,6 +29,7 @@ function StatusCard(props: {
   version: string;
   path: string;
   detail: string;
+  children?: JSX.Element;
 }) {
   const badge = () => stateBadge(props.installed, props.running);
   return (
@@ -41,7 +43,42 @@ function StatusCard(props: {
         <Text class="text-sm text-muted-foreground">{`状态：${props.detail}`}</Text>
         <Text class="text-xs text-muted-foreground">{props.path || "路径未知"}</Text>
       </View>
+      {props.children}
     </Card>
+  );
+}
+
+function OfficialUpdate() {
+  const info = () => updateInfo();
+  const label = () => {
+    if (info().checking) return "检查中…";
+    if (info().failed) return "检查失败";
+    return info().latestVersion || "未知";
+  };
+  const badge = () => {
+    if (info().checking || info().failed || !info().latestVersion) return null;
+    if (!status().officialInstalled) return null;
+    return info().updateAvailable
+      ? { label: "有新版", tone: "warning" as const }
+      : { label: "已是最新", tone: "success" as const };
+  };
+  return (
+    <View class="gap-2 border-t border-border pt-2.5">
+      <View class="flex-row items-center gap-2">
+        <Text class="text-sm text-muted-foreground">{`官网最新：${label()}`}</Text>
+        <If when={badge()}>
+          <Badge label={badge()!.label} tone={badge()!.tone} />
+        </If>
+      </View>
+      <If when={info().updateAvailable || (!!info().latestVersion && !status().officialInstalled)}>
+        <Button
+          label={status().officialInstalled ? "前往官网下载新版" : "前往官网下载微信"}
+          size="sm"
+          variant="secondary"
+          onPress={() => void openUrl(downloadPages[status().platform])}
+        />
+      </If>
+    </View>
   );
 }
 
@@ -245,7 +282,9 @@ function App() {
               version={status().officialVersion}
               path={status().officialPath}
               detail={status().officialRunning ? "正在运行" : status().officialInstalled ? "已安装" : "未检测到"}
-            />
+            >
+              <OfficialUpdate />
+            </StatusCard>
             <StatusCard
               title="第二实例"
               installed={status().secondaryInstalled}

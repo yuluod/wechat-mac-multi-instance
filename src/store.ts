@@ -1,7 +1,41 @@
 import { signal } from "nsh";
 import { WeChat } from "wechat-multi-native";
+import { downloadPages, fetchLatestVersion, isNewerVersion } from "./version";
 
 export type Action = "install" | "update" | "rollback" | "uninstall" | "launch" | "quit";
+
+export interface UpdateInfo {
+  checking: boolean;
+  latestVersion: string;
+  updateAvailable: boolean;
+  failed: boolean;
+}
+
+export const updateInfo = signal<UpdateInfo>({
+  checking: true,
+  latestVersion: "",
+  updateAvailable: false,
+  failed: false,
+});
+
+export async function checkUpdate(platform: string, currentVersion: string) {
+  if (!downloadPages[platform]) {
+    updateInfo.set({ checking: false, latestVersion: "", updateAvailable: false, failed: false });
+    return;
+  }
+  updateInfo.set({ checking: true, latestVersion: "", updateAvailable: false, failed: false });
+  try {
+    const latestVersion = await fetchLatestVersion(platform);
+    updateInfo.set({
+      checking: false,
+      latestVersion,
+      updateAvailable: isNewerVersion(latestVersion, currentVersion),
+      failed: !latestVersion,
+    });
+  } catch {
+    updateInfo.set({ checking: false, latestVersion: "", updateAvailable: false, failed: true });
+  }
+}
 
 
 export const initialStatus = {
@@ -41,8 +75,9 @@ export const clientError = signal("");
 
 export async function refresh() {
   try {
-    await WeChat.refresh();
+    const scanned = await WeChat.refresh();
     clientError.set("");
+    void checkUpdate(scanned.platform, scanned.officialVersion);
   } catch (error) {
     clientError.set(String(error));
   }
