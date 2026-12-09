@@ -13,7 +13,7 @@
 
 ## 下载与安装
 
-先安装对应平台的官方微信。桌面安装包将在 [GitHub Releases](https://github.com/yuluod/wechat-mac-multi-instance/releases) 发布。目前发布页暂无安装包，macOS 用户可以先用[命令行脚本](#macos-命令行用法)。
+先安装对应平台的官方微信，再到 [GitHub Releases](https://github.com/yuluod/wechat-mac-multi-instance/releases/latest) 下载桌面安装包。macOS 用户也可以使用[命令行脚本](#macos-命令行用法)。
 
 | 平台 | 系统要求 | 安装方式 |
 | --- | --- | --- |
