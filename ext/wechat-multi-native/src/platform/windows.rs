@@ -72,7 +72,8 @@ pub(crate) fn collect() -> ClientStatus {
         busy: false,
         busy_label: String::new(),
         message: String::new(),
-        error: if installed {
+        error: String::new(),
+        scan_error: if installed {
             String::new()
         } else {
             "未在注册表或常见路径中找到微信 Windows 版。".into()

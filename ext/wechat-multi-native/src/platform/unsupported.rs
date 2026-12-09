@@ -7,7 +7,7 @@ pub(crate) fn collect() -> ClientStatus {
     status.supported = false;
     status.busy = false;
     status.busy_label.clear();
-    status.error = "目前仅支持 macOS、Windows 和 Linux 桌面系统。".into();
+    status.scan_error = "目前仅支持 macOS、Windows 和 Linux 桌面系统。".into();
     status
 }
 

@@ -3,9 +3,23 @@
 mod model;
 mod platform;
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use nsh_core::prelude::*;
 
 use model::Operation;
+
+/// Held for the whole duration of an operation: file operations, the
+/// follow-up scan and the state write-back. Refreshes never clear it.
+static OPERATION_ACTIVE: AtomicBool = AtomicBool::new(false);
+
+struct OperationGuard;
+
+impl Drop for OperationGuard {
+    fn drop(&mut self) {
+        OPERATION_ACTIVE.store(false, Ordering::SeqCst);
+    }
+}
 pub use model::{ClientStatus, OperationResult};
 
 /// What the TSX client imports from `wechat-multi-native`.
@@ -71,9 +85,13 @@ async fn refresh_state() -> Result<ClientStatus, String> {
 }
 
 async fn perform_operation(operation: Operation) -> Result<OperationResult, String> {
-    if global::<ClientStatus>().get().busy {
+    if OPERATION_ACTIVE
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
         return Err("另一个操作正在进行，请等待其完成。".into());
     }
+    let _guard = OperationGuard;
 
     let label = operation.label();
     global::<ClientStatus>().update(|status| {
@@ -107,20 +125,28 @@ fn merge_scan(
     log_entry: Option<String>,
 ) -> ClientStatus {
     let previous = global::<ClientStatus>().get();
-    scanned.busy = false;
-    scanned.busy_label.clear();
     scanned.log = previous.log.clone();
 
     match outcome {
         Some((true, message)) => {
+            scanned.busy = false;
+            scanned.busy_label.clear();
             scanned.message = message;
             scanned.error.clear();
         }
         Some((false, message)) => {
+            scanned.busy = false;
+            scanned.busy_label.clear();
             scanned.error = message;
             scanned.message.clear();
         }
         None => {
+            scanned.busy = OPERATION_ACTIVE.load(Ordering::SeqCst);
+            scanned.busy_label = if scanned.busy {
+                previous.busy_label.clone()
+            } else {
+                String::new()
+            };
             scanned.message = previous.message.clone();
             scanned.error = previous.error.clone();
         }
