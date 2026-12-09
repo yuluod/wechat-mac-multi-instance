@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "build": 1,
   "nsh": "^0.8.1",
+  "icon": "icon.png",
   "appearance": "system",
   "window": {
     "title": "WeChat Multi",

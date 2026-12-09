@@ -1,0 +1,31 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1FDC7B"/>
+      <stop offset="0.55" stop-color="#0AC964"/>
+      <stop offset="1" stop-color="#06A853"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1024" height="1024" rx="228" fill="url(#sheen)"/>
+
+  <!-- back bubble: same shape, offset up-left -->
+  <g opacity="0.45" fill="#FFFFFF">
+    <ellipse cx="398" cy="398" rx="200" ry="160"/>
+    <path d="M 292 520 Q 276 585 226 624 Q 288 610 326 558 Z"/>
+  </g>
+
+  <!-- front bubble -->
+  <g fill="#FFFFFF">
+    <ellipse cx="592" cy="572" rx="236" ry="190"/>
+    <path d="M 482 718 Q 462 792 404 836 Q 478 820 520 758 Z"/>
+  </g>
+
+  <circle cx="516" cy="538" r="33" fill="#07B558"/>
+  <circle cx="668" cy="538" r="33" fill="#07B558"/>
+</svg>
