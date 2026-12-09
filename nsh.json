@@ -14,5 +14,13 @@
   "theme": "theme.json",
   "dependencies": {
     "wechat-multi-native": { "path": "ext/wechat-multi-native" }
+  },
+  "capabilities": {
+    "network": {
+      "hosts": ["mac.weixin.qq.com", "pc.weixin.qq.com", "linux.weixin.qq.com"]
+    },
+    "openUrl": { "schemes": ["https"] },
+    "windows": true,
+    "application": true
   }
 }
